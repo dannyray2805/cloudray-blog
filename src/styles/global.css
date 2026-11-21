@@ -402,6 +402,11 @@ button, input { font: inherit; }
 .post-footer { max-width: 700px; margin: 52px auto 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .post-footer p { color: #657169; font-size: 13px; line-height: 1.7; }
 .post-footer .text-link { display: inline-block; margin-top: 12px; text-decoration: none; }
+.virtualization-page { padding-top: 78px; }
+.virtualization-heading { max-width: 780px; margin: 0 auto; padding: 0 7.1% 55px; }
+.virtualization-heading h1 { margin: 18px 0; font: 600 clamp(42px, 5vw, 68px)/1.08 var(--display); letter-spacing: -.07em; }
+.virtualization-heading > p:last-child { max-width: 590px; margin: 0; color: #657169; font-size: 15px; line-height: 1.8; }
+.virtualization-articles { padding-top: 24px; }
 
 @media (max-width: 900px) {
   .site-header { padding-right: 5%; padding-left: 5%; }
@@ -414,6 +419,7 @@ button, input { font: inherit; }
   .about-aside { grid-column: 2; }
   .about-mark { grid-row: span 2; }
   .post-page { padding-right: 5%; padding-left: 5%; }
+  .virtualization-heading { padding-right: 5%; padding-left: 5%; }
 }
 
 @media (max-width: 640px) {
@@ -453,6 +459,8 @@ button, input { font: inherit; }
   .post-page { padding: 54px 5% 72px; }
   .post-header h1 { font-size: 43px; }
   .post-content { margin-top: 38px; font-size: 15px; }
+  .virtualization-page { padding-top: 56px; }
+  .virtualization-heading h1 { font-size: 48px; }
   .closing-banner { min-height: 365px; padding: 54px 5%; }
   .closing-banner h2 { font-size: 49px; }
   .closing-orbit { top: -20px; right: -370px; }

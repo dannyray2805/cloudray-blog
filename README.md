@@ -1,6 +1,6 @@
 # Cloudray
 
-Cloudray is a static Astro blog for practical notes on cloud infrastructure, virtualisation, end-user computing and accelerated computing. It preserves links to the original WordPress archive while making future articles portable Markdown files.
+Cloudray is a static Astro blog for practical notes on cloud infrastructure, virtualisation, end-user computing and accelerated computing. Published article text and media are stored locally as Markdown and static assets.
 
 ## Local development
 
@@ -20,9 +20,9 @@ npm run dev
 
 The site builds article pages, the archive, an RSS feed and a sitemap from these files. Every push to `main` triggers the GitHub Pages deployment workflow.
 
-## Historical archive
+## Imported archive
 
-The five sample entries are archive summaries linking to their original WordPress posts. Their original dates are retained and dated technology guidance is labelled as historical. The old WordPress site is not modified.
+The migration utility can be rerun with `npm run migrate:wordpress`. It imports published posts, copies article media into `public/assets/wordpress`, and rewrites internal links to native article routes. The two WordPress pages were also reviewed: the About page is represented by the native About section, and the empty Virtualisation Blogs page is now a native article index.
 
 ## Build and preview
 

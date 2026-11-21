@@ -1,0 +1,30 @@
+---
+import { getCollection } from "astro:content";
+import ArticleCard from "../components/ArticleCard.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+  .filter((post) => /virtual|desktop|xen|vmware|horizon|citrix|vdi/i.test(
+    [post.data.category, ...post.data.tags].join(" ")
+  ))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<SiteLayout
+  title="Virtualisation articles — Cloudray"
+  description="Field notes and guides on virtualisation, virtual desktops and end-user computing."
+>
+  <section class="virtualization-page" aria-labelledby="virtualization-title">
+    <header class="virtualization-heading">
+      <p class="eyebrow">Cloudray archive <span class="heading-rule"></span></p>
+      <h1 id="virtualization-title">Virtualisation<br>in the real world<span class="accent-dot">.</span></h1>
+      <p>Field notes, troubleshooting guides and lessons from virtual desktop and infrastructure projects.</p>
+    </header>
+    <section class="articles-section virtualization-articles" aria-label="Virtualisation articles">
+      <p class="results-count">{posts.length} articles</p>
+      <div class="article-grid">
+        {posts.map((post, index) => <ArticleCard post={post} index={index} />)}
+      </div>
+    </section>
+  </section>
+</SiteLayout>

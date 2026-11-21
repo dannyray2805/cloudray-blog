@@ -1,0 +1,20 @@
+---
+const { post, index } = Astro.props;
+const base = `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/`;
+const searchText = `${post.data.title} ${post.data.description} ${post.data.category} ${post.data.tags.join(" ")}`.toLocaleLowerCase();
+---
+
+<article class="article-card" data-category={post.data.category} data-search={searchText}>
+  <div class="card-topline">
+    <span class="category-label">{post.data.category}</span>
+    <span class="card-number">{String(index + 1).padStart(2, "0")}</span>
+  </div>
+  <h3>{post.data.title}</h3>
+  <p class="card-excerpt">{post.data.description}</p>
+  <div class="card-footer">
+    <time datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" })}</time>
+    <a class="card-link" href={`${base}articles/${post.id}/`} aria-label={`Read ${post.data.title}`}>
+      <span class="visually-hidden">Read article</span><span aria-hidden="true">↗</span>
+    </a>
+  </div>
+</article>

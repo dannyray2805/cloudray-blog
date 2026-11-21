@@ -3,7 +3,7 @@ import { getCollection, render } from "astro:content";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog", ({ data }) => !data.draft && !data.legacy);
+  const posts = await getCollection("blog", ({ data }) => !data.draft);
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 
@@ -26,7 +26,6 @@ const date = post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month:
     </div>
     <footer class="post-footer">
       <p>Thanks for reading. Find more notes in the <a href={`${base}#articles`}>article archive</a>.</p>
-      <a class="text-link" href="https://cloudray.wordpress.com/" target="_blank" rel="noopener noreferrer">Visit the original blog <span aria-hidden="true">↗</span></a>
     </footer>
   </article>
 </SiteLayout>
