@@ -1,0 +1,130 @@
+---
+import { getCollection } from "astro:content";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const categories = [...new Set(posts.map((post) => post.data.category))].sort();
+const base = `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/`;
+---
+
+<SiteLayout>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="status-dot"></span> A field journal by P. Ray</p>
+      <h1 id="hero-title">Cloud, virtualisation <span>&amp; the systems in between.</span></h1>
+      <p class="hero-description">Practical notes from the world of infrastructure, virtual desktops and GPU-powered workspaces. Revisiting the archive — and making room for what comes next.</p>
+      <div class="hero-actions">
+        <a class="button button-dark" href="#articles">Browse articles <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="#about">A little about me <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-meta"><span class="meta-line"></span><span>Independent notes on modern infrastructure</span></div>
+    </div>
+    <div class="hero-art" aria-label="Abstract illustration of connected cloud infrastructure" role="img">
+      <div class="art-grid"></div>
+      <div class="art-orbit orbit-one"></div>
+      <div class="art-orbit orbit-two"></div>
+      <div class="art-core"><span>cloud<br>native</span></div>
+      <div class="art-node node-top">compute <span>↗</span></div>
+      <div class="art-node node-left"><span class="node-dot"></span> virtualisation</div>
+      <div class="art-node node-right"><span class="node-dot"></span> GPU</div>
+      <div class="art-caption"><span class="caption-index">01 / 04</span><span>Everything connects.</span></div>
+    </div>
+    <div class="hero-bottom">
+      <span>Exploring the layers beneath the user experience</span>
+      <span class="scroll-hint">Scroll to explore <span aria-hidden="true">↓</span></span>
+    </div>
+  </section>
+
+  <section class="articles-section" id="articles" aria-labelledby="articles-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">From the archive <span class="heading-rule"></span></p>
+        <h2 id="articles-title">Ideas worth revisiting<span class="accent-dot">.</span></h2>
+      </div>
+      <p class="section-intro">The original blog is still here. These notes are the beginning of a new, portable archive.</p>
+    </div>
+
+    <div class="article-tools">
+      <div class="filter-list" role="group" aria-label="Filter articles by topic">
+        <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All topics</button>
+        {categories.map((category) => (
+          <button class="filter-button" type="button" data-filter={category} aria-pressed="false">{category}</button>
+        ))}
+      </div>
+      <label class="search-box">
+        <span class="visually-hidden">Search articles</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.75"></circle><path d="m13 13 4 4"></path></svg>
+        <input id="article-search" type="search" placeholder="Search the archive" autocomplete="off">
+      </label>
+    </div>
+
+    <p class="results-count" id="results-count" aria-live="polite">{posts.length} {posts.length === 1 ? "article" : "articles"} from the archive</p>
+    <div class="article-grid" id="article-grid">
+      {posts.map((post, index) => {
+        const href = post.data.legacy && post.data.sourceUrl
+          ? post.data.sourceUrl
+          : `${base}articles/${post.id}/`;
+        const target = post.data.legacy && post.data.sourceUrl ? "_blank" : undefined;
+        const rel = target ? "noopener noreferrer" : undefined;
+        const searchText = `${post.data.title} ${post.data.description} ${post.data.category} ${post.data.tags.join(" ")}`.toLocaleLowerCase();
+        return (
+          <article
+            class="article-card"
+            data-category={post.data.category}
+            data-search={searchText}
+          >
+            <div class="card-topline">
+              <span class="category-label">{post.data.category}</span>
+              <span class="card-number">{String(index + 1).padStart(2, "0")}</span>
+            </div>
+            <h3>{post.data.title}</h3>
+            <p class="card-excerpt">{post.data.description}</p>
+            <div class="card-footer">
+              <time datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" })}</time>
+              <a class="card-link" href={href} target={target} rel={rel} aria-label={`Read ${post.data.title}${target ? " on the original blog" : ""}`}>
+                <span class="visually-hidden">Read article</span><span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+    <p class="empty-state" id="empty-state" hidden>No articles match that search. Try another topic or keyword.</p>
+    <div class="archive-note">
+      <span class="archive-icon" aria-hidden="true">↗</span>
+      <p><strong>Looking for something older?</strong><br>Visit the complete archive on WordPress for all 56 original posts.</p>
+      <a href="https://cloudray.wordpress.com/" target="_blank" rel="noopener noreferrer">Visit the original blog <span aria-hidden="true">↗</span></a>
+    </div>
+    <script>
+      import "../scripts/archive.js";
+    </script>
+  </section>
+
+  <section class="about-section" id="about" aria-labelledby="about-title">
+    <div class="about-mark" aria-hidden="true">c<span>.</span></div>
+    <div class="about-copy">
+      <p class="eyebrow">The person behind the notes</p>
+      <h2 id="about-title">Curiosity for how<br>the pieces fit together.</h2>
+      <p>I'm P. Ray. Cloudray is where I share hands-on learnings and perspectives on virtualisation, cloud platforms, end-user computing and the technology connecting them.</p>
+      <a class="text-link" href="https://cloudray.wordpress.com/" target="_blank" rel="noopener noreferrer">Visit my original blog <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="about-aside">
+      <span class="aside-label">Topics I keep coming back to</span>
+      <ul>
+        <li><span>01</span> Cloud &amp; infrastructure</li>
+        <li><span>02</span> Virtual desktops</li>
+        <li><span>03</span> Accelerated computing</li>
+        <li><span>04</span> The details that matter</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="closing-banner" aria-labelledby="closing-title">
+    <p class="eyebrow">A new chapter</p>
+    <h2 id="closing-title">Good ideas deserve<br>a second life<span class="accent-dot">.</span></h2>
+    <p>The archive is a starting point. The next notes will bring these topics up to date.</p>
+    <a class="button button-light" href="https://cloudray.wordpress.com/" target="_blank" rel="noopener noreferrer">Visit the original blog <span aria-hidden="true">↗</span></a>
+    <div class="closing-orbit" aria-hidden="true"></div>
+  </section>
+</SiteLayout>

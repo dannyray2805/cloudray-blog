@@ -1,0 +1,63 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Cloudray — cloud, virtualisation & the systems in between",
+  description = "Practical notes on cloud infrastructure, virtualisation, GPU computing and the systems in between."
+} = Astro.props;
+const basePath = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const base = `${basePath}/`;
+const routePath = Astro.url.pathname === basePath || Astro.url.pathname.startsWith(`${basePath}/`)
+  ? Astro.url.pathname.slice(basePath.length)
+  : Astro.url.pathname;
+const canonicalUrl = Astro.site
+  ? new URL(`${base}${routePath.replace(/^\/+/, "")}`, Astro.site).href
+  : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4ef">
+    <meta name="description" content={description}>
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl}>}
+    <link rel="alternate" type="application/rss+xml" title="Cloudray articles" href={`${base}rss.xml`}>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href={base} aria-label="Cloudray home">
+        <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
+        <span class="brand-name">cloudray</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link" href={`${base}#articles`}>Articles</a>
+        <a class="nav-link" href={`${base}#about`}>About</a>
+        <a class="nav-link nav-archive" href="https://cloudray.wordpress.com/" target="_blank" rel="noopener noreferrer">Old blog <span aria-hidden="true">↗</span></a>
+      </nav>
+      <a class="header-cta" href={`${base}#articles`}>Explore the archive <span aria-hidden="true">↘</span></a>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href={base} aria-label="Cloudray home">
+        <span class="brand-mark" aria-hidden="true">c<span>.</span></span>
+        <span class="brand-name">cloudray</span>
+      </a>
+      <p>Notes from the infrastructure layer.</p>
+      <span class="footer-copy">© {new Date().getFullYear()} P. Ray</span>
+    </footer>
+  </body>
+</html>
