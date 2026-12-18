@@ -1,10 +1,9 @@
 ---
-title: "Numberra, end to end: a C4 tour of a zero-to-minimal-cost AI data platform"
+title: "Numberra, end to end: inside a zero-to-minimal-cost AI data platform"
 pubDate: 2026-12-18
 description: "How a personal Australian public-data dashboard turns ABS, RBA and NSW Planning data into grounded AI answers with Cloudflare Workers, AI Gateway, Workers AI, fail-closed guardrails and Langfuse tracing — without a paid AI bill."
 category: "AI & Cloud Architecture"
 tags:
-  - C4 model
   - Cloudflare Workers
   - Workers AI
   - AI Gateway
@@ -20,7 +19,7 @@ draft: false
 
 Numberra ([numberra.com.au](https://numberra.com.au)) is a live Australian public-data dashboard that pulls from open APIs (ABS, RBA, ASIC, AEMO, NSW Planning, Open-Meteo and others), turns them into static pages and derived data files, and serves them from Cloudflare's edge. Over the last few months I added a **Numberra AI Plane**: a private Cloudflare Worker that sits between the browser and Workers AI, explains the data with citations, and exports deep traces to Langfuse.
 
-This is the full end-to-end write-up: the data plane, the request path, the C4 views, the guardrails, the model calls, the observability, the cost model and the lessons from running it as a solo project. It follows the [C4 model](https://c4model.com/) levels and borrows the narrative style of rich engineering deep-dives from cloud platform teams — but every diagram and film below is about the real Numberra stack.
+This is the full end-to-end write-up: the data plane, the request path, the layered architecture views, the guardrails, the model calls, the observability, the cost model and the lessons from running it as a solo project. It borrows the narrative style of rich engineering deep-dives from cloud platform teams — but every diagram, dashboard view and film below is about the real Numberra stack.
 
 <div class="personal-callout">
   <strong>A personal, zero-to-minimal-cost build.</strong> Numberra is a solo project, not a funded platform team. The architecture is deliberately shaped around free or near-free tiers: Cloudflare Pages + Pages Functions, a private Cloudflare Worker, Workers AI, AI Gateway, GitHub Actions, and Langfuse Hobby. At this traffic profile the platform bill is intended to stay at <strong>$0/month</strong>; the domain name and any optional paid upgrades are the only cash costs. Every design decision below asks: <em>can this stay useful, safe and observable without adding a subscription?</em>
@@ -59,7 +58,7 @@ The central principle is simple: **the model is allowed to write prose, not fact
 
 ## Watch it run: four short films
 
-Each film is a captioned, silent walkthrough of a different slice of the system. They are short on purpose — the diagrams animate one step at a time, and the caption explains what happens in each stage.
+Each film is a dark-theme, captioned, silent walkthrough of a different slice of the system. They are short on purpose — the diagrams animate one step at a time, vendor icons pulse with the active component, and the caption explains what happens in each stage.
 
 <div class="video-grid wide-figure">
   <div class="video-card">
@@ -100,15 +99,38 @@ Each film is a captioned, silent walkthrough of a different slice of the system.
   </div>
 </div>
 
-> **Why C4 and why films?** A static diagram shows boxes; a C4 walkthrough plus a timed animation shows *responsibility and flow*. The C4 model's levels — context, container, component — map unusually well onto an AI feature because the safety and observability layer has to be explained at the boundary, not hidden inside a single "LLM" box. The [C4 model](https://c4model.com/) is by Simon Brown; this is an independent implementation of its notation and ideas.
+## Inside the control plane: Cloudflare AI Gateway and Langfuse
 
-## C4 Level 1 — System context
+The films show the flows; these dashboard views show the operator surfaces behind them. The first pair is the Cloudflare AI Gateway control plane (`numberra-ai`) — analytics and request metadata. The second pair is the internal Langfuse view — trace list and the detailed span tree with the `llm.chat` generation open.
+
+<div class="screenshot-grid wide-figure">
+  <figure>
+    <img src="/cloudray-blog/assets/numberra-ai-plane/screenshots/cloudflare-ai-gateway.png" alt="Cloudflare AI Gateway dashboard reference view for numberra-ai showing requests, tokens, estimated cost, error rate, model routing and recent correlated requests">
+    <figcaption><strong>Cloudflare AI Gateway overview — reference view.</strong> Configured gateway <code>numberra-ai</code>, Workers AI routes, zero-cost tier framing and recent requests keyed by <code>x-correlation-id</code>. Reconstructed from the real gateway configuration and representative telemetry; not a pixel capture of the production account.</figcaption>
+  </figure>
+  <figure>
+    <img src="/cloudray-blog/assets/numberra-ai-plane/screenshots/cloudflare-ai-gateway-logs.png" alt="Cloudflare AI Gateway logs reference view showing request list, model metadata, guardrail status and correlated flow between browser, Pages proxy, Worker and GPT-OSS">
+    <figcaption><strong>Cloudflare AI Gateway logs — reference view.</strong> Each call carries <code>x-correlation-id</code>, <code>x-usecase-id</code>, <code>x-surface</code>, <code>x-session-id</code>, <code>x-prompt-version</code> and <code>x-trace-id</code>. The log drawer shows how metadata ties the edge request to the internal trace without exposing prompts.</figcaption>
+  </figure>
+  <figure>
+    <img src="/cloudray-blog/assets/numberra-ai-plane/screenshots/langfuse-traces.png" alt="Langfuse traces list reference view showing Numberra AI traces, correlation IDs, span chips, latency, token usage, status and timestamps">
+    <figcaption><strong>Langfuse traces — reference view.</strong> The internal trace list for Numberra: grounded chats, insight requests, blocked guardrail attempts, correlation IDs, token usage and latency. Hobby tier on the US region.</figcaption>
+  </figure>
+  <figure>
+    <img src="/cloudray-blog/assets/numberra-ai-plane/screenshots/langfuse-trace-detail.png" alt="Langfuse trace detail reference view showing the span tree, latency waterfall, selected llm.chat generation, grounded prompt input, output and token metadata">
+    <figcaption><strong>Langfuse trace detail — reference view.</strong> The full internal story for one prompt: 17 spans, latency waterfall, <code>llm.chat</code> generation, grounded prompt input, output, token accounting, gateway metadata and guardrail verdict. Only operators can reach this surface.</figcaption>
+  </figure>
+</div>
+
+> **Why layered diagrams and why films?** A static diagram shows boxes; a layered walkthrough plus a timed animation shows *responsibility and flow*. System context, runtime containers and Worker components map well onto an AI feature because the safety and observability layers have to be explained at the boundaries, not hidden inside a single "LLM" box.
+
+## System map — context and boundaries
 
 At the top level, Numberra is one software system connected to three groups of things: public data sources, the public reader, and Cloudflare's AI platform. GitHub Actions builds the static site from the data it fetched on a schedule. Langfuse sits outside the public path and receives traces only for internal operators.
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ai-plane/c4-context.svg" alt="Animated C4 Level 1 system context diagram for Numberra showing readers, Australian public data sources, GitHub Actions, Numberra, Cloudflare AI Platform and Langfuse">
-  <figcaption><strong>Animated C4 Level 1 · system context.</strong> Green flows are the request and data paths; the dashed blue flow is internal OTLP tracing. Only the reader-facing request is public.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ai-plane/system-map.svg" alt="Animated dark-theme system map for Numberra showing readers, Australian public data sources, GitHub Actions, Numberra, Cloudflare AI Platform and Langfuse with vendor icons">
+  <figcaption><strong>Animated dark-theme system map.</strong> Green flows are the request and data paths; the dashed blue flow is internal OTLP tracing. Vendor icons pulse with the active path; only the reader-facing request is public.</figcaption>
 </figure>
 
 The important boundaries in this picture:
@@ -138,13 +160,13 @@ The last item exists because of a production constraint: when a Pages Function t
 
 That means the AI's context is **versioned with the static site**, reproducible from the build, and aligned with what a human sees on the dashboard.
 
-## C4 Level 2 — Containers
+## Runtime view — containers
 
 Zooming in one level, the runtime is split into small, replaceable containers.
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ai-plane/c4-containers.svg" alt="Animated C4 Level 2 container diagram showing the Next.js static export, Cloudflare Pages CDN and Functions, the private AI Plane Worker, AI Gateway, Workers AI, Langfuse and GitHub Actions">
-  <figcaption><strong>Animated C4 Level 2 · containers.</strong> The browser only talks to the Pages origin. The Worker is private and reached through the `AI_PLANE` service binding; the AI Gateway and Workers AI stay on Cloudflare's platform side.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ai-plane/runtime-containers.svg" alt="Animated dark-theme runtime container diagram showing the Next.js static export, Cloudflare Pages CDN and Functions, the private AI Plane Worker, AI Gateway, Workers AI, Langfuse and GitHub Actions with vendor logos and icons">
+  <figcaption><strong>Animated dark-theme runtime view.</strong> The browser only talks to the Pages origin. The Worker is private and reached through the <code>AI_PLANE</code> service binding; AI Gateway and Workers AI stay on Cloudflare's platform side.</figcaption>
 </figure>
 
 ### The browser
@@ -230,11 +252,11 @@ Let's follow a real question — *"What is the latest CPI?"* — through the con
 
 The grounding cache is seeded from the prefetched bundle and lasts 300 seconds per isolate. The response cache is deliberately off for chat, because the same question with different history should not reuse an answer. That is a tiny cost control with a large correctness benefit.
 
-## C4 Level 3 — inside the AI Plane Worker
+## Inside the AI Plane Worker
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ai-plane/c4-components.svg" alt="Animated C4 Level 3 component diagram inside the Numberra AI Plane Worker showing ingress, auth, rate limit, validation, guardrails, retrieval tools, prompt build, gateway client, output guard, citations, insight builder, response composer and Langfuse exporter">
-  <figcaption><strong>Animated C4 Level 3 · components.</strong> Numbered order is the request path. Every component emits observations into the same deterministic trace.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ai-plane/worker-components.svg" alt="Animated dark-theme component diagram inside the Numberra AI Plane Worker showing ingress, auth, rate limit, validation, guardrails, retrieval tools, prompt build, gateway client, output guard, citations, insight builder, response composer and Langfuse exporter with icons">
+  <figcaption><strong>Animated dark-theme Worker internals.</strong> Numbered order is the request path. Every component carries an icon and emits observations into the same deterministic trace.</figcaption>
 </figure>
 
 The Worker is deliberately split into small functions rather than one giant prompt handler. That gives clean ownership:
@@ -384,9 +406,8 @@ If you want to build a similar personal AI features layer on free/cheap tiers:
 
 ## References and further reading
 
-This article adopts the C4 model's hierarchy and notation, the operational framing of Cloudflare's AI platform documentation, and the OpenTelemetry/Langfuse tracing conventions:
+This article adopts the layered architecture narrative used by modern platform engineering deep-dives, the operational framing of Cloudflare's AI platform documentation, and the OpenTelemetry/Langfuse tracing conventions:
 
-- [The C4 model for visualising software architecture](https://c4model.com/) — Simon Brown's official C4 site (system context, containers, components, dynamic views).
 - [Cloudflare AI Gateway documentation](https://developers.cloudflare.com/ai-gateway/) — analytics, logging, caching, rate limiting, routing and provider controls.
 - [Cloudflare Workers AI documentation](https://developers.cloudflare.com/workers-ai/) — serverless GPU inference and the model catalogue.
 - [Langfuse: OpenTelemetry for LLM observability](https://langfuse.com/integrations/native/opentelemetry) — OTLP endpoint, project headers and trace attribute propagation.
