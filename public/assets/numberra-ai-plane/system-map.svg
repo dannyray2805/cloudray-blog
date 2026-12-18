@@ -133,13 +133,13 @@
   <path d="M 404 218 C 550 128, 694 128, 838 204" class="flow-slow"/>
   <text x="620" y="142" text-anchor="middle" class="tiny">scheduled fetch · parse · validate</text>
 
-  <path d="M 902 292 C 884 322, 820 310, 774 326" class="link"/>
-  <path d="M 902 292 C 884 322, 820 310, 774 326" class="flow"/>
-  <text x="884" y="314" text-anchor="middle" class="tiny">commit data · build · deploy</text>
+  <path d="M 902 292 C 902 300, 892 304, 880 304 L 824 304 Q 814 304 814 314 L 814 350 Q 814 360 804 360 L 790 360" class="link"/>
+  <path d="M 902 292 C 902 300, 892 304, 880 304 L 824 304 Q 814 304 814 314 L 814 350 Q 814 360 804 360 L 790 360" class="flow"/>
+  <text x="884" y="317" text-anchor="middle" class="tiny">commit data · build · deploy</text>
 
   <path d="M 272 408 C 330 400, 378 394, 424 394" class="link-green"/>
   <path d="M 272 408 C 330 400, 378 394, 424 394" class="flow"/>
-  <text x="339" y="386" text-anchor="middle" class="tiny">HTTPS · chat prompt</text>
+  <text x="339" y="378" text-anchor="middle" class="tiny">HTTPS · chat prompt</text>
 
   <path d="M 790 392 C 808 392, 824 394, 838 398" class="link-green"/>
   <path d="M 790 392 C 808 392, 824 394, 838 398" class="flow"/>
@@ -148,16 +148,16 @@
 
   <path d="M 736 484 C 766 532, 800 584, 838 598" class="link-dash"/>
   <path d="M 736 484 C 766 532, 800 584, 838 598" class="flow-blue"/>
-  <text x="744" y="570" text-anchor="middle" class="tiny">OTLP traces (waitUntil)</text>
+  <text x="712" y="574" text-anchor="middle" class="tiny">OTLP traces (waitUntil)</text>
 
   <!-- Legend -->
   <g>
     <line x1="62" y1="672" x2="62" y2="672" />
-    <rect x="62" y="660" width="18" height="12" rx="2" fill="#f2f6e4" stroke="#789b2f"/>
+    <rect x="62" y="660" width="18" height="12" rx="2" fill="#10231f" stroke="#80a83d"/>
     <text x="88" y="670" class="tiny">Numberra system</text>
-    <rect x="212" y="660" width="18" height="12" rx="2" fill="#fbfaf6" stroke="#b9c1b5"/>
+    <rect x="212" y="660" width="18" height="12" rx="2" fill="#0f1d29" stroke="#2d4758"/>
     <text x="238" y="670" class="tiny">external system / person</text>
-    <rect x="416" y="660" width="18" height="12" rx="2" fill="#eef5f8" stroke="#7caec8"/>
+    <rect x="416" y="660" width="18" height="12" rx="2" fill="#0e2230" stroke="#4d98bd"/>
     <text x="442" y="670" class="tiny">AI control plane</text>
     <text x="1128" y="670" text-anchor="end" class="tiny">Animated flows show the primary request and data paths</text>
   </g>
@@ -173,7 +173,8 @@
   .badge-text { fill: #081019 !important; }
   .box, .person, .external { fill: #0f1d29 !important; stroke: #2d4758 !important; }
   .inner { fill: #0a1722 !important; stroke: #294152 !important; }
-  .system, .comp-primary, .inner-green, .box-green, .cloud, .worker { fill: #10231f !important; stroke: #80a83d !important; }
+  .system, .comp-primary, .inner-green, .box-green, .cloud { fill: #10231f !important; stroke: #80a83d !important; }
+  .worker { fill: #0f2425 !important; stroke: #66d0b0 !important; }
   .platform, .comp-model, .inner-model, .box-blue { fill: #0e2230 !important; stroke: #4d98bd !important; }
   .comp-trace, .inner-trace, .box-trace { fill: #131d33 !important; stroke: #718dc9 !important; }
   .box-red, .inner-red { fill: #2b1715 !important; stroke: #d06a4b !important; }
