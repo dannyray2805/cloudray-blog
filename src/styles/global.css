@@ -402,6 +402,31 @@ button, input { font: inherit; }
 .post-footer { max-width: 700px; margin: 52px auto 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .post-footer p { color: #657169; font-size: 13px; line-height: 1.7; }
 .post-footer .text-link { display: inline-block; margin-top: 12px; text-decoration: none; }
+.post-content .wide-figure { width: min(1000px, calc(100vw - 40px)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
+.post-content figure { margin: 2.4rem 0; }
+.post-content figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #f7f6f1; box-shadow: 0 16px 38px rgba(23, 35, 31, .07); }
+.post-content figcaption { margin-top: 10px; color: #657169; font: 10.5px/1.65 var(--mono); letter-spacing: .01em; }
+.post-content .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 2.6rem 0; }
+.post-content .video-card { padding: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .62); }
+.post-content .video-card video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: #17231f; }
+.post-content .video-card h3 { margin: 12px 0 4px; font: 600 17px/1.25 var(--display); letter-spacing: -.035em; }
+.post-content .video-card p { margin: 0; color: #657169; font-size: 11.5px; line-height: 1.65; }
+.post-content .video-card .video-meta { display: block; margin-top: 8px; color: #6d7e38; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.personal-callout { margin: 2rem 0; padding: 18px 20px; border-left: 4px solid #809d31; background: #f7fbee; font-size: 14.5px; line-height: 1.75; }
+.personal-callout strong { color: var(--ink); }
+.vendor-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 1.8rem 0 2.2rem; padding: 14px 18px; border: 1px solid var(--line); background: rgba(255, 255, 255, .55); }
+.vendor-strip span { margin-right: 4px; color: #66756b; font: 9px var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+.vendor-strip img { width: auto; height: 23px; max-width: 108px; object-fit: contain; }
+.post-content table { width: 100%; margin: 2rem 0; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
+.post-content th, .post-content td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.post-content th { background: #eeede7; color: #35463d; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.post-content blockquote { margin: 2rem 0; padding: 4px 0 4px 18px; border-left: 3px solid #9eb36c; color: #4f5e56; font: 17px/1.7 var(--serif); }
+.post-content code { padding: 2px 5px; border-radius: 2px; background: #eeede7; font: .85em var(--mono); }
+.post-content pre { margin: 2rem 0; padding: 18px 20px; overflow-x: auto; border-radius: 4px; background: #17231f; color: #e9f0ea; font-size: 11.5px; line-height: 1.65; }
+.post-content pre code { padding: 0; background: transparent; color: inherit; }
+.post-content .trace-tree { margin: 2rem 0; padding: 18px 20px; border: 1px solid var(--line); background: #fbfaf6; color: #33473b; font: 11px/1.7 var(--mono); overflow-x: auto; }
+.post-content .trace-tree code { padding: 0; background: transparent; font: inherit; }
+.post-content .mini-note { margin: 1.6rem 0; padding: 14px 16px; border: 1px dashed #b9c1b5; color: #59665f; font-size: 12px; line-height: 1.7; }
 .virtualization-page { padding-top: 78px; }
 .virtualization-heading { max-width: 780px; margin: 0 auto; padding: 0 7.1% 55px; }
 .virtualization-heading h1 { margin: 18px 0; font: 600 clamp(42px, 5vw, 68px)/1.08 var(--display); letter-spacing: -.07em; }
@@ -459,6 +484,12 @@ button, input { font: inherit; }
   .post-page { padding: 54px 5% 72px; }
   .post-header h1 { font-size: 43px; }
   .post-content { margin-top: 38px; font-size: 15px; }
+  .post-content .video-grid { grid-template-columns: 1fr; }
+  .post-content .wide-figure { width: calc(100vw - 24px); margin-left: 50%; }
+  .vendor-strip { gap: 12px; padding: 12px; }
+  .vendor-strip img { height: 20px; }
+  .post-content table { font-size: 11.5px; }
+  .post-content th, .post-content td { padding: 8px 9px; }
   .virtualization-page { padding-top: 56px; }
   .virtualization-heading h1 { font-size: 48px; }
   .closing-banner { min-height: 365px; padding: 54px 5%; }
