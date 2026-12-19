@@ -8,7 +8,9 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth <= 2);
+const readingMinutes = Math.max(1, Math.ceil((post.body ?? "").trim().split(/\s+/).filter(Boolean).length / 200));
 const base = `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/`;
 const date = post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month: "long", year: "numeric" });
 ---
@@ -20,12 +22,63 @@ const date = post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month:
       <p class="eyebrow">{post.data.category} <span class="heading-rule"></span> {date}</p>
       <h1>{post.data.title}</h1>
       <p class="post-description">{post.data.description}</p>
+      <p class="post-reading-time">~{readingMinutes} min read</p>
     </header>
-    <div class="post-content">
-      <Content />
+
+    <div class="post-layout">
+      <aside class="post-toc">
+        <details class="toc-details" open>
+          <summary>On this page</summary>
+          {toc.length > 0 && (
+            <nav aria-label="On this page">
+              <ul>
+                {toc.map((h) => (
+                  <li class="toc-item">
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </details>
+      </aside>
+
+      <div class="post-content">
+        <Content />
+      </div>
     </div>
+
     <footer class="post-footer">
       <p>Thanks for reading. Find more notes in the <a href={`${base}#articles`}>article archive</a>.</p>
     </footer>
   </article>
 </SiteLayout>
+
+<script is:inline>
+  const tocDetails = document.querySelector("details.toc-details");
+  if (tocDetails) {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const syncToc = () => { tocDetails.open = wide.matches; };
+    syncToc();
+    wide.addEventListener("change", syncToc);
+  }
+</script>
+
+<style>
+  .post-reading-time { margin: 12px 0 0; color: var(--muted); font: 400 12px/1.5 var(--mono); }
+  .post-layout { display: grid; grid-template-columns: minmax(0, 700px) 210px; gap: 48px; max-width: 1040px; margin: 54px auto 0; align-items: start; }
+  .post-layout .post-content { grid-column: 1; grid-row: 1; margin: 0; }
+  .post-toc { grid-column: 2; grid-row: 1; position: sticky; top: 24px; font: 400 13px/1.5 var(--sans); }
+  .toc-details summary { margin-bottom: 12px; color: var(--muted); cursor: pointer; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .toc-details ul { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
+  .toc-details a { display: block; margin-left: -1px; padding: 5px 0 5px 14px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.45; }
+  .toc-details a:hover, .toc-details a:focus-visible { color: var(--ink); border-left-color: var(--green); }
+
+  @media (max-width: 1023px) {
+    .post-layout { display: block; margin-top: 38px; }
+    .post-toc { position: static; margin-bottom: 24px; }
+    .toc-details summary { margin-bottom: 0; }
+    .toc-details[open] summary { margin-bottom: 12px; }
+    .toc-details ul { max-height: 50vh; overflow: auto; }
+  }
+</style>
