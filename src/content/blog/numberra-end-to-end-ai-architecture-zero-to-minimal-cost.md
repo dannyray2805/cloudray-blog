@@ -18,9 +18,9 @@ draft: false
 
 ~19 min read, plus an optional ~10 min appendix · Who this is for: Australian public-data users and AI engineers.
 
-Reading paths: Not technical? Read from [*What you get*](#what-you-get) through [*What broke along the way*](#what-broke-along-the-way), then [*Limits, privacy and what I'm fixing next*](#limits-privacy-and-what-im-fixing-next). Engineer? Add the [*Appendix*](#appendix-engineering-deep-dive).
+Reading paths: Not technical? Read from [*What you get*](#what-you-get) through [*What broke along the way*](#what-broke-along-the-way), then [*Limits and privacy*](#limits-and-privacy) and finally [*What I'm fixing next*](#what-im-fixing-next). Engineer? Add the [*Appendix*](#appendix-engineering-deep-dive).
 
-<a id="the-short-version"></a>Numberra ([numberra.com.au](https://numberra.com.au)) is a solo-built Australian public-data dashboard for renters, students, reporters and anyone checking CPI, wages, rents, the RBA cash rate and more. Its AI assistant answers only from committed, cited data: **the model may write prose, not facts.** In a 19 December 2026 test of 30 in-scope questions, 24 were correct (80%), 1 was wrong, 5 were refused, none were uncited, and 0 of 8 adversarial prompts slipped through.
+<a id="the-short-version"></a>Numberra ([numberra.com.au](https://numberra.com.au)) is a solo-built Australian public-data dashboard for renters, students, reporters and anyone checking CPI, wages, rents, the RBA cash rate and more. Its AI assistant answers only from committed, cited data: **the model may write prose, not facts.** In a 19 December 2026 test of 30 in-scope questions, 24 were correct (80%), 1 was wrong, 5 were refused, none were uncited, though 14 of the 30 show raw 【n】 markers as plain text instead of clickable links, and 0 of 8 adversarial prompts slipped through.
 
 ## What you get
 
@@ -69,7 +69,7 @@ Nothing here is novel. The contribution is combining and enforcing these at scal
 
 This supports "grounded" and the free tier: one allowed question gets one answer call after cheap deterministic retrieval and checks.
 
-### Short plain-language architecture
+## Architecture in plain English
 
 Front end: Next.js 16 static export (React 19, Tailwind 4), global `ChatBot` in `app/layout.tsx` with `ChatPanel`, Pages project `numberra-v1`:
 
@@ -173,17 +173,17 @@ Rate limits: 20 req/60s per IP is an in-memory, per-isolate fixed window, so it 
 - The ALL-NSW build emits thousands of pages and RSC payloads, which crossed Pages' free-plan cap. The workflow prunes optional `.txt` files while preserving `ads.txt` to stay under the cap.
 - Never trust client grounding: the proxy strips browser-supplied `groundingFiles`, and the Worker validates paths and size limits as defence in depth.
 
-## Limits, privacy and what I'm fixing next
+## Limits and privacy
 
 ### Honest limits on grounding
 
 "Never invent numbers" is a prompt instruction, not a guarantee. Grounding is prompted, not proven. Citation enforcement can mark an ungrounded answer: citations show supplied context, not proof of copying (cosmetic grounding).
 
-A deterministic `quality` check verifies percentage figures against retrieved context and reports `unsupported_figures` in response and trace (0 unsupported in the 30-answer run). It never rejects or regenerates, and it does not cover non-percentage numbers or dates: one date conflation (last RBA decision vs last rate change) passed it. Proposed (not built): verify every number/unit against retrieved context, then reject or regenerate and trace it.
+A deterministic `quality` check verifies percentage figures against retrieved context and reports `unsupported_figures` in response and trace (0 unsupported in the 30-answer run). It never rejects or regenerates, and it does not cover non-percentage numbers or dates: one date conflation (last RBA decision vs last rate change) passed it. Proposed (not built): verify every number/unit against retrieved context, then reject or regenerate and trace it. Stale-data warnings pass through, and answers explain data, not guarantees.
 
 ### Guardrail limits
 
-Llama Guard 3 is content-safety classification, not prompt-injection detection. Injection defence is a narrow keyword list plus bounded inputs and read-only grounding — acceptable only because the dashboard reads its own data. False positives are possible but unobserved: all 81 recorded Llama Guard verdicts across 18–19 December were `safe`. Stale-data warnings pass through, and answers explain data, not guarantees.
+Llama Guard 3 is content-safety classification, not prompt-injection detection. Injection defence is a narrow keyword list plus bounded inputs and read-only grounding — acceptable only because the dashboard reads its own data. False positives are possible but unobserved: all 81 recorded Llama Guard verdicts across 18–19 December were `safe`.
 
 If the daily Workers AI allocation is exhausted, the fail-closed guardrail returns the same HTTP 403 safety block to the user. See the Quota exhausted row in [Costs](#what-it-costs-and-when-the-free-tier-breaks).
 
@@ -213,9 +213,9 @@ No policy exists: no financial-advice rule in the system prompt, no guardrail bl
 
 Recommended (not current behaviour): sourced data with explicit limitations, no personalised buy/sell advice or predictions, a "not financial advice" disclaimer, and deterministic refusal/redirect if needed.
 
-### What I'm fixing next
+## What I'm fixing next
 
-Items 1-3 are visible to anyone using the assistant today. [AUTHOR DECISION: keep assistant live, or gate it until items 1-3 are fixed? update this sentence accordingly]
+Items 1-3 are visible to anyone using the assistant today. I am keeping the assistant live while I fix them, so treat its answers as summaries of public data, not advice.
 
 |Item|Why it matters|Status|
 |---|---|---|
@@ -259,7 +259,7 @@ Numberra's source is private (no public repo or template URL), but these lessons
 
 ## Verdict
 
-Numberra's assistant delivers cited, traceable answers from committed public data at $0/month at current traffic. Solid: build-time data, deterministic retrieval, fail-closed checks, end-to-end tracing, calculated cost ceiling. Not yet: single-operator n=30 evaluation, 42% refusal on suburb/property questions, cosmetic citations, missing privacy and advice policies, quota exhaustion looking like a safety block. Next: work through the nine open items in [What I'm fixing next](#what-im-fixing-next) — the Privacy Policy, a financial-advice policy, a distinct quota and guard error, clickable citation rendering, suburb data coverage, Langfuse retention and redaction before export, a date- and number-aware faithfulness check, and a durable rate limit — then invite traffic while watching requests/day against the free neuron allocation.
+Numberra's assistant delivers cited, traceable answers from committed public data at $0/month at current traffic. Solid: build-time data, deterministic retrieval, fail-closed checks, end-to-end tracing, calculated cost ceiling. Not yet: single-operator n=30 evaluation, 42% refusal on suburb/property questions, cosmetic citations, missing privacy and advice policies, quota exhaustion looking like a safety block. Next: the nine open items above, starting with the three a user can hit today.
 
 <details>
 <summary>Plain-English glossary</summary>
@@ -392,7 +392,7 @@ Threat model. Abusive/off-topic prompts, Workers AI budget burn, unsafe content,
 3. Fail closed: invalid mode, missing AI binding, upstream error, timeout or exception all refuse; public HTTP 403 "Request blocked by safety policy."; internal trace records reason and category.
 4. Output check: empty output → safe fallback; citation enforcement adds a valid marker if none exists; minimal by design, model-based output classification next.
 
-See [Limits](#limits-privacy-and-what-im-fixing-next).
+See [Limits](#limits-and-privacy).
 
 <figure class="wide-figure">
   <img src="/cloudray-blog/assets/numberra-ai-plane/guardrail-flow.svg" alt="Animated guardrail flow showing deterministic keyword and DLP checks, Llama Guard 3 classification, failed-closed block path, grounded model inference, output check and public response boundary">
