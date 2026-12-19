@@ -68,6 +68,7 @@ const date = post.data.pubDate.toLocaleDateString("en", { day: "2-digit", month:
   .post-reading-time { margin: 12px 0 0; color: var(--muted); font: 400 12px/1.5 var(--mono); }
   .post-layout { display: grid; grid-template-columns: minmax(0, 700px) 210px; gap: 48px; max-width: 1040px; margin: 54px auto 0; align-items: start; }
   .post-layout .post-content { grid-column: 1; grid-row: 1; margin: 0; }
+  .post-layout .post-content :global(.wide-figure) { width: 100%; max-width: 100%; margin-left: 0; transform: none; }
   .post-toc { grid-column: 2; grid-row: 1; position: sticky; top: 24px; font: 400 13px/1.5 var(--sans); }
   .toc-details summary { margin-bottom: 12px; color: var(--muted); cursor: pointer; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
   .toc-details ul { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
