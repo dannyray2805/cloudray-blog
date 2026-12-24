@@ -45,18 +45,25 @@ Numberra is three small pieces, deliberately separated:
 4. **Pulls measured traffic** from Cloudflare zone analytics and recent AI trace summaries from Langfuse when keys are present.
 5. **Prunes** checks, runs and traffic buckets older than 30 days in the same D1 database.
 
-The whole read surface is **server-rendered HTML, CSS and inline SVG with no client-side framework**. That keeps the ops page fast on a phone, readable behind Access, and cheap on the free plan. A few details matter: the SVG graph is generated from `services.yaml` plus discovery, nodes are coloured from the latest D1 check, traffic numbers appear on edges only where a matching measured bucket exists (otherwise the label is simply absent), and a reduced-motion media query disables the flowing dash animation and all transitions.
+The whole read surface is **server-rendered HTML, CSS and inline SVG with no client-side framework**. That keeps the ops page fast on a phone, readable behind Access, and cheap on the free plan. A few details matter: the SVG flows are generated from `services.yaml` connections plus discovery, nodes are coloured from the latest D1 check, traffic numbers appear on arrows only where a matching measured bucket exists (otherwise the label is simply absent), and a reduced-motion media query disables the flowing dash animation and all transitions.
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ops/screenshots/architecture.png" alt="Architecture map with 29 nodes across Edge and app, Workers, Storage, AI plane, Tracing, Data refresh, Delivery and Data sources, with status-coloured nodes and measured request labels on some arrows">
-  <figcaption><strong>Architecture.</strong> Nodes and edges come from <code>workers/ops/services.yaml</code> merged with Cloudflare/GitHub discovery. Green/red follow live checks; dashed blue lines are request paths that animate with CSS and stop under <code>prefers-reduced-motion</code>. Only four measured connections display a rate (11.3k page views/24h, 7 AI-plane calls, 1 Gazetteer call, 7 gateway calls) because those are the only ones with measured traffic. Arrowheads are 8×6 user-space units so they stay smaller than the 2px flow stroke.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ops/screenshots/architecture.png" alt="Request path flow showing End user, Cloudflare edge, numberra-v1 Pages and seven downstream targets arranged in four steps, with measured request labels on some arrows and no lines crossing node cards">
+  <figcaption><strong>Architecture · Request path.</strong> Instead of one hairball of 29 nodes, the map opens on a single traceable flow laid out left to right in numbered steps. Arrows leave dedicated ports on the source card, stay strictly inside the gutter between columns — never under a node card — and enter a port on the destination, so each line can be followed by eye. Traffic rates appear only on measured connections.</figcaption>
 </figure>
+
+The Architecture tabs split declared connections into five views: **Request path**, **AI path**, **Delivery &amp; refresh**, **Monitoring**, and **All components** (a status map with no arrows). Column order is chosen to minimise crossings — exhaustively for small flows — and edge colours identify the flow (blue request, violet AI, amber delivery, green monitoring); a line turns red only when an endpoint is down. Under every diagram, **Trace this flow** lists each arrow with its verified method, live check and evidence file, so a support reader can both follow the picture and check the source of truth.
 
 Clicking a node opens a detail panel below the map (on a phone the map scrolls horizontally inside its own card so the page never widens). The panel uses history already in D1: 24h and 7d uptime with sample counts, latency history sparkline, last good data age, last error, dependencies and the latest deploy.
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ops/screenshots/architecture-node.png" alt="Architecture page with the numberra-ai-plane node selected and its detail panel showing uptime, latency history, dependencies, latest deploy, last error and recent checks">
-  <figcaption><strong>Node detail.</strong> The <code>numberra-ai-plane</code> node selected. Latency history, sample counts and recent checks are computed from stored rows rather than recomputed in the browser.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ops/screenshots/architecture-node.png" alt="AI path flow with the numberra-ai-plane node selected and its detail panel showing uptime, latency history, dependencies, latest deploy, last error and recent checks">
+  <figcaption><strong>Node detail.</strong> The <code>numberra-ai-plane</code> node selected from the AI path tab; the node panel sits directly below the diagram, followed by the flow's connection table. Latency history, sample counts and recent checks are computed from stored rows rather than recomputed in the browser.</figcaption>
+</figure>
+
+<figure class="wide-figure">
+  <img src="/cloudray-blog/assets/numberra-ops/screenshots/architecture-monitoring.png" alt="Monitoring flow with numberra-ops fanning out to twelve monitored components in a single gutter, with only ABS Monthly CPI in red and a trace table below">
+  <figcaption><strong>Monitoring flow.</strong> One fan-out from <code>numberra-ops</code> to every component it checks, ordered to avoid crossings. Only the ABS Monthly CPI branch is red (a genuine upstream HTTP 503); the trace table below lists each check, method and evidence file.</figcaption>
 </figure>
 
 ## Overview, availability and the honesty rules
