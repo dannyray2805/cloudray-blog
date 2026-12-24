@@ -93,7 +93,7 @@ A status page that only pings public URLs misses the most likely failures in a s
 | --- | --- | --- |
 | Public surfaces | `site`, `health` | HTTPS status and body checks against Numberra |
 | Data sources | `abs_cpi`, `rba_cash_rate`, `energy`, `ga_gazetteer`, `latest_stats`, `release_schedule`, `freshness_gate`, `source_status` | HTTP + payload validation where the payload is small; age thresholds where a build timestamp exists |
-| AI plane | `ai_plane`, `langfuse` | Pages `/api/ai/health` route; Langfuse health endpoint (trace read keys enable the trace view) |
+| AI plane | `ai_plane`, `langfuse` | Pages `/api/ai/health` route; Langfuse v2 observations through the AI Plane proxy, reporting the age of the newest trace |
 | Storage | `kv_geocode`, `kv_subscribers`, `d1` | Read-only probes through real bindings |
 | Cloud control plane | `cloudflare_api`, `github_api` | Freshness and error count of the cached discovery snapshot |
 | External services | `google_geocoding`, `nsw_eplanning`, `resend`, `grafana_cloud`, `cloudflare_ai_gateway`, `workers_ai` | Liveness probes; a 400/401/404 still proves the API is answering, so `okOn4xx` treats reachable services as up while noting the HTTP code |
@@ -101,14 +101,19 @@ A status page that only pings public URLs misses the most likely failures in a s
 
 Two design choices keep this honest:
 
-- **No model calls just to test a model.** AI Plane health is a route check; the AI Gateway and Workers AI probes are unauthenticated liveness requests expected to return 401/400, not billable inference. Langfuse is checked at `/api/public/health`; without read keys it reports reachable but trace-read disabled.
+- **No model calls just to test a model.** AI Plane health is a route check; the AI Gateway and Workers AI probes are unauthenticated liveness requests expected to return 401/400, not billable inference. Langfuse is checked by reading its newest observations through the AI Plane proxy (no inference, no new traces).
 - **Reachable is not the same as usable.** ABS SDMX returning 503 makes `abs_cpi` down, but the checker first tries the public ABS latest-release page and only fails when both are unavailable. The data pipeline has the same fallback and marks a zero-region quarterly result as a warning during an upstream outage rather than a critical data error.
 
 ### A note on what is *not* shown
 
 - **Traffic labels** appear only where measured. Cloudflare zone analytics fills `traffic_bucket` for the site, and the Pages Functions `fetch` wrapper records upstream calls into `upstream_calls`. Edges without data show nothing rather than an invented request rate.
-- **Langfuse trace view** is wired (request → gateway → model with time and tokens at each step, stored in `ai_traces`), but it stays in "Not monitored / Collecting" until `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_PROJECT_ID` are set as Worker secrets.
+- **Langfuse trace view** is live. Only the AI Plane Worker holds `LANGFUSE_SECRET_KEY` + `LANGFUSE_PROJECT_ID`, so ops reaches Langfuse through the `AI_PLANE` service binding and a shared `OPS_TRACES_TOKEN`, never a second copy of the keys. Langfuse's public API now authenticates with the secret key as a Bearer token plus the project ID header, and its live read path is `/api/public/v2/observations` — the legacy `GET /api/public/traces` returns HTTP 410 Gone. Ops groups observations by trace into request → gateway → model steps with time and tokens, caches them in `ai_traces` and renders them at `/ai`. The Langfuse check reports the age of the newest trace (13 minutes at the time of writing).
 - **Grafana Cloud** is a synthetic reachability check of `grafana.com`; the account itself is not queried, so its connection row is grey.
+
+<figure class="wide-figure">
+  <img src="/cloudray-blog/assets/numberra-ops/screenshots/ai-traces.png" alt="Numberra Ops AI traces page showing Langfuse traces with request, ingress, AI Gateway, guardrail and model steps, durations and token counts">
+  <figcaption><strong>AI traces.</strong> Real traces cached from Langfuse's v2 observations API: request → AI Gateway → guard-model → primary model → tool loop → response, with duration and token counts at each step. Traces that actually call the chat model are surfaced ahead of guardrail-only probes.</figcaption>
+</figure>
 
 <figure class="wide-figure">
   <img src="/cloudray-blog/assets/numberra-ops/screenshots/overview-mobile.png" alt="Numberra Ops Overview at phone width showing stacked navigation, two-column KPI cards, incident banner and source list with bars">
@@ -137,7 +142,7 @@ The token issue deserves a longer-term fix rather than a manual refresh: the Wor
 ## Short-term enhancements (next 4–8 weeks)
 
 1. **Durable credentials.** Replace OAuth-derived Worker secrets with dedicated least-privilege Cloudflare API tokens (Workers Scripts Read, Pages Read, D1/KV Read, Zone Analytics Read) and a fine-grained GitHub token. Add a credentials-age row to the AI/ops page so expiry is visible before a check fails.
-2. **Turn on the AI trace view.** Create Langfuse read keys and `LANGFUSE_PROJECT_ID`; verify that `request → gateway → model` steps show latency and token counts from real traces, and backfill `ai_traces` for the last 24 hours.
+2. **Deepen the AI trace view.** Traces now flow through the AI Plane's read-only Langfuse proxy (v2 observations API, secret key + project ID) into `ai_traces`. Next: add token/cost rollups, error and guardrail filters, and a 24-hour backfill so `/ai` doubles as an evaluation surface.
 3. **Alerting with an escalation path.** Today the page tells you after you look. Add threshold alerts (source down for 2 consecutive samples, freshness gate stale, 7d uptime below 99%) delivered through Resend or Cloudflare Notifications, with a quiet-hours rule and one reminder instead of a storm.
 4. **Real device checks.** Add a scheduled Playwright smoke test on the public site (home, a data page, chat open/close) from GitHub Actions or a small Browser Rendering Worker so JavaScript regressions are caught, not just HTML 200s.
 5. **Per-route traffic and request-rate coverage.** Extend the Pages `fetch` wrapper to the remaining outbound calls and add Cloudflare zone analytics by path. Then more architecture edges can carry measured labels without guessing.
