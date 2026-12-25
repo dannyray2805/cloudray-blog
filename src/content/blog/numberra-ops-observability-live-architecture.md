@@ -1,7 +1,8 @@
 ---
 title: "Numberra Ops: how a solo-built public-data platform watches itself"
 pubDate: 2026-12-24
-description: "Inside Numberra Ops: a private, server-rendered observability Worker that checks external data sources, Cloudflare services, GitHub workflows and AI traces — and what comes next."
+updatedDate: 2026-12-25
+description: "Inside Numberra Ops: a private, server-rendered observability Worker that checks external data sources, Cloudflare services, GitHub workflows and AI traces — plus how the ten-tool Ask Numberra assistant shows up in Ops."
 category: "AI & Cloud Architecture"
 tags:
   - Cloudflare Workers
@@ -22,6 +23,8 @@ When something breaks, "the site is up" is not enough. A page can render perfect
 
 This is the current state, what was fixed along the way, and a realistic roadmap from here to a self-healing platform.
 
+> **Update — 25 December 2026.** Ask Numberra now runs ten read-only tools, returns structured facts and checks each figure against its metric, region and period. In Ops, `numberra-ai-plane` is still the AI path node, and `/ai` needed no new allowlist: new `tool.*` spans appear automatically under the updated request → guardrails / agent / tool → gateway → model label. Details are in **What changed in Ask Numberra** below.
+
 <figure class="wide-figure">
   <img src="/cloudray-blog/assets/numberra-ops/screenshots/overview.png" alt="Numberra Ops Overview dashboard showing KPI cards, per-source latency and data age rows, and availability by layer">
   <figcaption><strong>Overview.</strong> The snapshot used for this post was captured while ABS was returning HTTP 503 — the red row is a real upstream outage, not a styling demo. Every other check is green and the last-good ABS data age (54 days) stays visible.</figcaption>
@@ -34,7 +37,7 @@ Numberra is three small pieces, deliberately separated:
 | Piece | What it does | Where it runs |
 | --- | --- | --- |
 | **numberra-v1** | Static Next.js export plus Pages Functions (geocode proxy, DA proxy, subscribe, AI proxy pass-through) | Cloudflare Pages, `numberra.com.au` |
-| **numberra-ai-plane** | Guardrails, retrieval tools, prompt build, Workers AI inference, citation checks, OTLP traces to Langfuse | Private Cloudflare Worker |
+| **numberra-ai-plane** | Guardrails, ten typed tools (indicators, snapshots, OKF knowledge, calculations, series, SuburbScore ranking), prompt build, Workers AI inference, metric/region/period answer checks, OTLP traces to Langfuse | Private Cloudflare Worker |
 | **numberra-ops** | Rotating checks, discovery snapshots, traffic and trace rollups, server-rendered status pages | Cloudflare Worker + D1, behind Cloudflare Access |
 
 `numberra-ops` is intentionally boring infrastructure. One Cron Trigger (`*/5 * * * *`) is the only scheduled job in the account. Every five minutes it:
@@ -114,18 +117,29 @@ Two design choices keep this honest:
 ### A note on what is *not* shown
 
 - **Traffic labels** appear only where measured. Cloudflare zone analytics fills `traffic_bucket` for the site, and the Pages Functions `fetch` wrapper records upstream calls into `upstream_calls`. Edges without data show nothing rather than an invented request rate.
-- **Langfuse trace view** is live. Only the AI Plane Worker holds `LANGFUSE_SECRET_KEY` + `LANGFUSE_PROJECT_ID`, so ops reaches Langfuse through the `AI_PLANE` service binding and a shared `OPS_TRACES_TOKEN`, never a second copy of the keys. Langfuse's public API now authenticates with the secret key as a Bearer token plus the project ID header, and its live read path is `/api/public/v2/observations` — the legacy `GET /api/public/traces` returns HTTP 410 Gone. Ops groups observations by trace into request → gateway → model steps with time and tokens, caches them in `ai_traces` and renders them at `/ai`. The Langfuse check reports the age of the newest trace (13 minutes at the time of writing).
+- **Langfuse trace view** is live. Only the AI Plane Worker holds `LANGFUSE_SECRET_KEY` + `LANGFUSE_PROJECT_ID`, so ops reaches Langfuse through the `AI_PLANE` service binding and a shared `OPS_TRACES_TOKEN`, never a second copy of the keys. Langfuse's public API now authenticates with the secret key as a Bearer token plus the project ID header, and its live read path is `/api/public/v2/observations` — the legacy `GET /api/public/traces` returns HTTP 410 Gone. Ops groups observations by trace into request → guardrail / agent / tool → gateway → model steps with time and tokens, caches them in `ai_traces` and renders them at `/ai`. Tool observations render as `tool.*` spans without an allowlist, so new tools such as `tool.calculate`, `tool.search_knowledge`, `tool.get_snapshot`, `tool.get_series` and `tool.rank_suburbs` appear automatically. The Langfuse check reports the age of the newest trace (13 minutes at the time of writing).
 - **Grafana Cloud** is a synthetic reachability check of `grafana.com`; the account itself is not queried, so its connection row is grey.
 
 <figure class="wide-figure">
-  <img src="/cloudray-blog/assets/numberra-ops/screenshots/ai-traces.png" alt="Numberra Ops AI traces page showing Langfuse traces with request, ingress, AI Gateway, guardrail and model steps, durations and token counts">
-  <figcaption><strong>AI traces.</strong> Real traces cached from Langfuse's v2 observations API: request → AI Gateway → guard-model → primary model → tool loop → response, with duration and token counts at each step. Traces that actually call the chat model are surfaced ahead of guardrail-only probes.</figcaption>
+  <img src="/cloudray-blog/assets/numberra-ops/screenshots/ai-traces.png" alt="Numberra Ops AI traces page showing Langfuse traces with request, guardrail, agent loop, tool, AI Gateway and model steps, durations and token counts">
+  <figcaption><strong>AI traces.</strong> Real traces cached from Langfuse's v2 observations API: request → guardrails / agent / tool → gateway → model, with duration and token counts at each step. Tool spans (for example <code>tool.get_place_report</code> in the captured trace, and <code>tool.calculate</code> or <code>tool.search_knowledge</code> in newer traces) are read directly from Langfuse without an Ops allowlist, so adding a tool to Ask Numberra needs no Ops change. Traces that actually call the chat model are surfaced ahead of guardrail-only probes.</figcaption>
 </figure>
 
 <figure class="wide-figure">
   <img src="/cloudray-blog/assets/numberra-ops/screenshots/overview-mobile.png" alt="Numberra Ops Overview at phone width showing stacked navigation, two-column KPI cards, incident banner and source list with bars">
   <figcaption><strong>Phone layout.</strong> The same server-rendered page at 500px CSS width: navigation wraps into pills, KPI cards become two columns, each source row drops its bar to a second line, and reduced-motion users get a static page.</figcaption>
 </figure>
+
+## What changed in Ask Numberra (25 December 2026)
+
+`numberra-ai-plane` is the component Ops shows on the AI path; these changes stayed inside the Worker and the shared `lib/` modules, with no new services, databases or checks.
+
+- **Ten read-only tools, fixed operations.** The five retrieval tools (`get_indicator`, `get_place_report`, `search_das`, `compare_suburbs`, `get_release_schedule`) are joined by `get_snapshot(section)` for eight raw RAG sections, `search_knowledge(query)` for existing OKF methodology concepts (including SuburbScore), `calculate(operation, ...)` for real wage growth, purchasing power, salary comparison and loan repayments, `get_series(metric, region, from, to)` for bounded CPI/WPI/cash-rate/rent history, and `rank_suburbs(dimension, order, limit)` for SuburbScore rankings. Arithmetic stays in code: calculation tools use the shared `lib/` helpers rather than copying formulas, and `get_series` drops oldest points first and reports truncation instead of silently losing the newest observations.
+- **Facts and answer checks.** Tools return structured facts (`metric`, `value`, `unit`, `period`, `region`, source/as-of) including calculated figures. The quality checker attributes each percentage and dollar figure to the metric, region and period named in the same sentence (treating "fell 1.4%" as -1.4), and lists unattributed figures while lowering confidence rather than blocking the answer.
+- **Standard tool messages and longer memory.** Assistant turns use Chat Completions `tool_calls`, tool replies carry matching `tool_call_id`s, and skipped over-limit calls leave no unmatched IDs. History is raised to 2,000 characters per turn; the new message limit stays 500.
+- **Methodology and data corrections.** SuburbScore methodology is generated from `lib/suburb-score.ts` into `public/okf/economy/suburb-score.md` (58 OKF concepts total), and `search_knowledge` matches the MCP `search_okf` behaviour. Rent inflation now reports its own period without borrowing CPI's as-of date.
+- **Suggestions and evaluation.** Page suggestions now only offer questions a tool can answer, and ask for a suburb instead of "near me" where location is needed. A 30-question manual bank and local runner (`npm run ai:questions`) cover single lookups, calculations, two-dataset comparisons, methodology and should-refuse cases; it is not part of `npm test`.
+- **Ops visibility.** `numberra-ai-plane` remains the AI path node (`services.yaml`, `ai_plane` check), and Ops needs no new allowlist for the tools: Langfuse observations such as `tool.calculate`, `tool.search_knowledge`, `tool.get_snapshot`, `tool.get_series` and `tool.rank_suburbs` render as `tool.*` steps in `/ai`. The refreshed trace screenshot above shows the new request → guardrails / agent / tool → gateway → model label.
 
 ## Defects fixed before the new paint
 
@@ -149,7 +163,7 @@ The token issue deserves a longer-term fix rather than a manual refresh: the Wor
 ## Short-term enhancements (next 4–8 weeks)
 
 1. **Durable credentials.** Replace OAuth-derived Worker secrets with dedicated least-privilege Cloudflare API tokens (Workers Scripts Read, Pages Read, D1/KV Read, Zone Analytics Read) and a fine-grained GitHub token. Add a credentials-age row to the AI/ops page so expiry is visible before a check fails.
-2. **Deepen the AI trace view.** Traces now flow through the AI Plane's read-only Langfuse proxy (v2 observations API, secret key + project ID) into `ai_traces`. Next: add token/cost rollups, error and guardrail filters, and a 24-hour backfill so `/ai` doubles as an evaluation surface.
+2. **Deepen the AI trace view.** Traces and automatic `tool.*` spans now flow through the AI Plane's read-only Langfuse proxy (v2 observations API, secret key + project ID) into `ai_traces`, and `/ai` renders request → guardrails / agent / tool → gateway → model. Next: add token/cost rollups, answer-quality and unattributed-figure indicators, error and guardrail filters, and a 24-hour backfill so `/ai` doubles as an evaluation surface.
 3. **Alerting with an escalation path.** Today the page tells you after you look. Add threshold alerts (source down for 2 consecutive samples, freshness gate stale, 7d uptime below 99%) delivered through Resend or Cloudflare Notifications, with a quiet-hours rule and one reminder instead of a storm.
 4. **Real device checks.** Add a scheduled Playwright smoke test on the public site (home, a data page, chat open/close) from GitHub Actions or a small Browser Rendering Worker so JavaScript regressions are caught, not just HTML 200s.
 5. **Per-route traffic and request-rate coverage.** Extend the Pages `fetch` wrapper to the remaining outbound calls and add Cloudflare zone analytics by path. Then more architecture edges can carry measured labels without guessing.
@@ -161,7 +175,7 @@ The token issue deserves a longer-term fix rather than a manual refresh: the Wor
 - **Closed-loop auto-remediation.** The collector already holds structured `checks.meta` and per-workflow evidence. The next step is a playbook table: expired token → open issue with the exact refresh command; stale data workflow → dispatch a re-run; ABS 5xx → keep fallback, extend grace window, annotate the site; failed deploy → roll back to the last good deployment. Low-risk actions run automatically; anything that writes data or deploys needs a human click.
 - **Independent eyes.** A status page hosted in the same account cannot report that the account is down. Add an external synthetic monitor (Cloudflare Health Checks, Better Stack free tier or a second provider) that pings `numberra.com.au` and `ops-health.numberra.com.au/health` from outside, and have that monitor feed its result back into Ops.
 - **Time-series history beyond 30 days.** Keep 30 days in D1 for fast pages and roll up daily aggregates (uptime, p50/p95 latency, traffic, tokens) into a compact long-term table or R2 Parquet. That enables quarter-over-quarter reliability reports without growing D1 indefinitely.
-- **AI quality observability, not just uptime.** Use Langfuse evaluations to track groundedness, citation integrity, refusal rate and cost per answered question alongside latency. Store the eval outcome per trace, link it from the ops AI page, and alert when a prompt or model change moves quality — the same discipline the data pages get.
+- **AI quality observability, not just uptime.** Ask Numberra tools now return structured facts and the answer checker flags unattributed figures; the next step is to store those evaluation outcomes per trace in Langfuse and track groundedness, citation integrity, refusal rate and cost per answered question alongside latency. Link them from the ops AI page and alert when a prompt or model change moves quality — the same discipline the data pages get.
 - **OpenTelemetry end to end.** Propagate a trace id from Pages Functions through the AI proxy, AI Plane, AI Gateway, Workers AI and back, and export spans to Langfuse. The ops trace view then becomes a filtered Jaeger-style waterfall instead of reconstructed summaries.
 - **An ops copilot with receipts.** A small AI endpoint that answers "why was CPI down at 2am?" from D1 history, deploy metadata, workflow logs and trace summaries, with every claim linked to the underlying check row. It should propose actions, never execute them without approval.
 - **Cost observability.** Track free-tier consumption (Workers requests, D1 reads/writes, KV operations, Pages builds, AI Gateway and Workers AI tokens) per day and flag approaching limits before the platform hits a wall.
